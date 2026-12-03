@@ -1,6 +1,6 @@
 // Rode com: node tests/score.test.js
 import assert from 'node:assert/strict';
-import { obscurityLevel, depthLevel, piecewise, scoreObscurity, scoreAmplitude, scoreDepth, computeAll } from '../js/score.js';
+import { obscurityLevel, depthLevel, piecewise, scoreObscurity, scoreAmplitude, scoreDepth, computeAll, profileOf } from '../js/score.js';
 import { genreOf, regionOf, artistGenres } from '../js/genres.js';
 import { mockProfile } from '../js/mock.js';
 
@@ -75,9 +75,36 @@ test('profundidade lê faixas e discos com 2+ plays', () => {
 
 test('perfil de exemplo gera os cinco eixos', () => {
   const p = mockProfile();
-  const r = computeAll({ ...p, answers: { f1: 3, f2: 2, e1: 3, e2: 3 } });
+  const r = computeAll({ ...p, answers: { f1: 3, f2: 2, f3: 3, e1: 2, e2: 3, e3: 2 } });
   for (const k of ['filtro', 'obscuridade', 'profundidade', 'amplitude', 'engajamento']) {
     assert.ok(r.values[k] >= 0 && r.values[k] <= 4, k);
   }
   console.log('     exemplo:', JSON.stringify(r.values), '->', r.profile.name, '| BR', (r.amplitude.brShare * 100).toFixed(0) + '%');
+});
+
+const v = (filtro, obscuridade, profundidade, amplitude, engajamento) => ({ filtro, obscuridade, profundidade, amplitude, engajamento });
+
+test('perfis saem do que se destaca em relação ao típico', () => {
+  assert.equal(profileOf(v(3.5, 3.4, 2, 2, 2)).name, 'Escavador');
+  assert.equal(profileOf(v(1.5, 1, 1, 1.4, 1.2)).name, 'Ouvinte de fundo');
+  assert.equal(profileOf(v(2, 0.8, 2.2, 1.6, 2)).name, 'Fiel ao mainstream');
+  assert.equal(profileOf(v(2.2, 1.6, 2.4, 2.8, 2.2)).name, 'Ouvinte em movimento');
+  assert.equal(profileOf(v(3.2, 2.6, 3.4, 3.8, 3.2)).name, 'Ouvinte completo');
+  assert.equal(profileOf(v(2, 1.5, 3.4, 2, 3.2)).name, 'Especialista');
+  assert.equal(profileOf(v(3.2, 1.4, 2.6, 3.3, 2.4)).name, 'Curador');
+  // amplitude alta é comum: sozinha não define o perfil
+  assert.notEqual(profileOf(v(2.2, 1.6, 2.4, 3.3, 2.2)).name, 'Onívoro curioso');
+  // mesmo formato, um radar maior que o outro -> mesmo perfil
+  assert.equal(profileOf(v(2.2, 2.4, 1.2, 2.3, 1.0)).name, profileOf(v(3.2, 3.4, 2.2, 3.3, 2.0)).name);
+});
+
+test('os 10 pares e os 4 casos especiais são alcançáveis', () => {
+  const names = new Set();
+  const step = [0.5, 1.5, 2.5, 3.5];
+  for (const a of step) for (const b of step) for (const c of step) for (const d of step) for (const e of step) names.add(profileOf(v(a, b, c, d, e)).name);
+  assert.equal(names.size, 14, [...names].join(', '));
+});
+
+test('perfil aponta o eixo mais curto', () => {
+  assert.equal(profileOf(v(3, 1.4, 2.6, 3.3, 3)).weakest, 'Obscuridade');
 });
