@@ -88,7 +88,8 @@ export function scoreAmplitude(artists) {
   }
   if (!tagged) return null;
   const G = entropyEffective(genres), R = entropyEffective(regions);
-  const gScore = piecewise(G.n, [[1, 0], [2, 1], [3.5, 2], [5.5, 3], [8, 4]]);
+  // calibrado para 100 artistas: até ~3 gêneros efetivos é pouco; 12 ou mais é raro
+  const gScore = piecewise(G.n, [[1.5, 0], [3, 1], [5, 2], [8, 3], [12, 4]]);
   const rScore = piecewise(R.n, [[1, 0], [1.5, 1], [2, 2], [3, 3], [4, 4]]);
   const brShare = (R.shares.find(([k]) => k === 'Brasil') || [, 0])[1];
   return {
@@ -134,36 +135,80 @@ export function scoreQuiz(answers, ids) {
   return { value: round1(vals.reduce((a, b) => a + b, 0) / vals.length) };
 }
 
-const PROFILES = [
-  { name: 'Ouvinte de fundo', test: v => Math.max(...Object.values(v)) <= 1.5,
-    text: 'Música acompanha a vida, não pede atenção. Nada de errado nisso: é o ponto de partida de quase todo mundo.' },
-  { name: 'Escavador', test: v => v.obscuridade >= 2.8 && v.filtro >= 3,
-    text: 'Você vai atrás do que quase ninguém ouve e sabe chegar lá sozinho. O risco é confundir raro com bom.' },
-  { name: 'Curador', test: v => v.engajamento >= 3 && v.filtro >= 3 && v.amplitude >= 2.5,
-    text: 'Você escolhe com critério, estuda o que ouve e circula entre mundos. Gosto que dá pra explicar.' },
-  { name: 'Onívoro curioso', test: v => v.amplitude >= 3 && v.profundidade >= 2 && v.obscuridade < 2.8,
-    text: 'Muitos gêneros, alguma profundidade, pé no cânone. A próxima fronteira é descer um degrau de obscuridade sem perder o critério.' },
-  { name: 'Especialista de cena', test: v => v.profundidade >= 2.8 && v.amplitude < 2.5,
-    text: 'Poucos territórios, conhecidos a fundo. Você sabe discografias de cor; o mundo lá fora ainda tem muito.' },
-  { name: 'Navegador', test: v => v.amplitude >= 3 && v.profundidade < 2,
-    text: 'Você passa por muitos lugares, mas raramente fica. Escolher três artistas pra ouvir de ponta a ponta muda o jogo.' },
-  { name: 'Fiel ao mainstream', test: v => v.obscuridade <= 1.2 && v.amplitude <= 2,
-    text: 'Você ouve o que o mundo ouve, e conhece bem. Um passo lateral por mês já abre bastante coisa.' },
-  { name: 'Ouvinte em movimento', test: () => true,
-    text: 'Um perfil equilibrado, sem um traço dominante. Olhe o eixo mais curto: é ali que tem mais espaço pra crescer.' },
-];
+// Perfil pelo que se DESTACA: cada eixo é comparado com o valor típico daquele eixo
+// (amplitude e profundidade costumam sair mais altas que obscuridade para qualquer pessoa),
+// e os dois eixos mais acima do típico dão o nome. Assim nenhum eixo "fácil" domina todo mundo.
+// Os valores típicos são estimativas iniciais; ajuste quando tiver dados de usuários reais.
+export const TYPICAL = { filtro: 2.2, obscuridade: 1.6, profundidade: 2.4, amplitude: 2.8, engajamento: 2.2 };
+const PAIRS = {
+  'filtro+obscuridade': ['Escavador',
+    'Você escolhe por conta própria e vai longe do que todo mundo ouve. O risco é confundir raro com bom.'],
+  'obscuridade+profundidade': ['Arqueólogo',
+    'Pouca gente ouve o que você ouve, e você ouve inteiro. Discografias que quase ninguém conhece de ponta a ponta.'],
+  'amplitude+obscuridade': ['Explorador de margens',
+    'Você circula por muitos lugares e prefere as bordas de cada um. Muita coisa passa por você antes de chegar no resto.'],
+  'engajamento+obscuridade': ['Crítico de nicho',
+    'Você ouve o que é pouco ouvido e pensa sobre isso. Seu gosto vem com argumento.'],
+  'filtro+profundidade': ['Colecionador',
+    'Você escolhe com intenção e completa o que começa: achou um artista, vai até o último disco.'],
+  'engajamento+profundidade': ['Especialista',
+    'Poucos artistas conhecidos de verdade: obra inteira, contexto, influências. Profundidade antes de variedade.'],
+  'amplitude+profundidade': ['Enciclopédia',
+    'Muitos gêneros e, em cada um, discos inteiros. Seu acervo é largo e fundo ao mesmo tempo.'],
+  'amplitude+filtro': ['Curador',
+    'Você passa por muitos mundos e escolhe a dedo o que fica. Seu gosto é uma seleção, não um acaso.'],
+  'amplitude+engajamento': ['Onívoro curioso',
+    'Muitos gêneros e vontade de entender cada um. Você não fica num lugar só e quer saber por que as coisas soam como soam.'],
+  'engajamento+filtro': ['Pesquisador',
+    'Você vai atrás e estuda o que encontra. Música é assunto, não só trilha.'],
+};
+
+const PROFILE_SPECIAL = {
+  fundo: ['Ouvinte de fundo',
+    'Música acompanha a vida, não pede atenção. É o ponto de partida de quase todo mundo.'],
+  mainstream: ['Fiel ao mainstream',
+    'Você ouve o que o mundo ouve, e conhece bem. Um passo para o lado por mês já abre bastante coisa.'],
+  completo: ['Ouvinte completo',
+    'Nenhum eixo puxa mais que os outros, e todos estão altos. Difícil apontar uma lacuna.'],
+  equilibrado: ['Ouvinte em movimento',
+    'Um radar equilibrado, sem traço dominante. O eixo mais curto é onde tem mais espaço para crescer.'],
+};
 
 export function profileOf(values) {
-  return PROFILES.find(p => p.test(values));
+  const ids = AXES.map(a => a.id);
+  const vals = ids.map(id => values[id] || 0);
+  const devs = ids.map((id, i) => vals[i] - TYPICAL[id]);
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const weakest = AXES[devs.indexOf(Math.min(...devs))];
+  const make = ([name, text], key) => ({ name, text, key, weakest: weakest.name });
+
+  if (Math.max(...vals) <= 1.5) return make(PROFILE_SPECIAL.fundo, 'fundo');
+  if (values.obscuridade <= 1 && mean < 2) return make(PROFILE_SPECIAL.mainstream, 'mainstream');
+  if (Math.max(...devs) - Math.min(...devs) < 0.6) {
+    const k = mean >= 3 ? 'completo' : 'equilibrado';
+    return make(PROFILE_SPECIAL[k], k);
+  }
+
+  // os dois eixos mais acima do típico; empate decidido pela ordem dos eixos
+  const top = ids.map((id, i) => [id, devs[i], i])
+    .sort((a, b) => b[1] - a[1] || a[2] - b[2])
+    .slice(0, 2).map(x => x[0]).sort();
+  const key = top.join('+');
+  return make(PAIRS[key], key);
 }
+
+export const QUIZ_IDS = {
+  filtro: ['f1', 'f2', 'f3'],
+  engajamento: ['e1', 'e2', 'e3'],
+};
 
 export function computeAll({ artists, tracks, albums, answers }) {
   const res = {
     obscuridade: scoreObscurity(artists),
     amplitude: scoreAmplitude(artists),
     profundidade: scoreDepth(artists, tracks, albums),
-    filtro: scoreQuiz(answers, ['f1', 'f2']),
-    engajamento: scoreQuiz(answers, ['e1', 'e2']),
+    filtro: scoreQuiz(answers, QUIZ_IDS.filtro),
+    engajamento: scoreQuiz(answers, QUIZ_IDS.engajamento),
   };
   const values = Object.fromEntries(AXES.map(a => [a.id, res[a.id] ? res[a.id].value : 0]));
   return { ...res, values, profile: profileOf(values) };

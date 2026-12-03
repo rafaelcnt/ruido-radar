@@ -1,6 +1,6 @@
 import { LASTFM_API_KEY } from './config.js';
 import { createClient, fetchProfile } from './lastfm.js';
-import { AXES, computeAll } from './score.js';
+import { AXES, QUIZ_IDS, computeAll } from './score.js';
 import { QUESTIONS, IDENTITY_LABELS } from './quiz.js';
 import { mockProfile } from './mock.js';
 import { drawDisc, mountRadar, renderCard } from './radar.js';
@@ -41,13 +41,33 @@ import { drawDisc, mountRadar, renderCard } from './radar.js';
       </div>
     </fieldset>`).join('');
 
+  // depois de responder, desce sozinho até a próxima pergunta em aberto (ou até o botão)
+  let identityTouched = false;
+  const isOpen = fs => fs.classList.contains('identity') ? !identityTouched : !fs.querySelector('input:checked');
+  function advanceFrom(fs) {
+    const sets = [...document.querySelectorAll('#quiz fieldset')];
+    const i = sets.indexOf(fs);
+    const next = sets.slice(i + 1).find(isOpen) || sets.find(isOpen) || $('#seeResult');
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => next.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' }), 250);
+  }
+
   $('#questions').addEventListener('change', e => {
-    if (e.target.type === 'radio') { state.answers[e.target.name] = +e.target.value; updateGo(); }
+    if (e.target.type !== 'radio') return;
+    const first = typeof state.answers[e.target.name] !== 'number';
+    state.answers[e.target.name] = +e.target.value;
+    updateGo();
+    if (first) advanceFrom(e.target.closest('fieldset'));
   });
 
   const idInput = $('#identity');
   const setIdentity = v => { state.identity = v; $('#identityText').textContent = IDENTITY_LABELS[v]; };
   idInput.addEventListener('input', () => setIdentity(+idInput.value));
+  idInput.addEventListener('change', () => {
+    const first = !identityTouched;
+    identityTouched = true;
+    if (first) advanceFrom(idInput.closest('fieldset'));
+  });
   setIdentity(+idInput.value);
 
   function updateGo() {
@@ -56,7 +76,7 @@ import { drawDisc, mountRadar, renderCard } from './radar.js';
     const btn = $('#seeResult');
     btn.disabled = !(answered && ready);
     btn.textContent = !ready ? `Prensando o disco… ${Math.round(state.progress * 100)}%`
-      : !answered ? 'Responda as quatro perguntas' : 'Ver meu radar';
+      : !answered ? `Responda as ${QUESTIONS.length} perguntas` : 'Ver meu radar';
   }
 
   function setProgress(p, label) {
@@ -106,7 +126,7 @@ import { drawDisc, mountRadar, renderCard } from './radar.js';
 
   $('#demo').addEventListener('click', () => {
     state.loadId++;
-    Object.assign(state, { user: 'exemplo', period: 'overall', data: mockProfile(), demo: true, answers: { f1: 3, f2: 2, e1: 3, e2: 3 } });
+    Object.assign(state, { user: 'exemplo', period: 'overall', data: mockProfile(), demo: true, answers: { f1: 3, f2: 2, f3: 3, e1: 2, e2: 3, e3: 2 } });
     setIdentity(3); idInput.value = 3;
     syncRadios();
     showResult();
@@ -139,7 +159,8 @@ import { drawDisc, mountRadar, renderCard } from './radar.js';
 
     $('#who').textContent = `${state.demo ? 'Perfil de exemplo, com artistas inventados' : state.user} · ${PERIODS[state.period]}`;
     $('#profileName').textContent = r.profile.name;
-    $('#profileText').textContent = r.profile.text;
+    $('#profileText').textContent = r.profile.key === 'completo' ? r.profile.text
+      : `${r.profile.text} Seu eixo mais curto: ${r.profile.weakest.toLowerCase()}.`;
     $('#identityValue').textContent = state.identity;
     $('#identityDesc').textContent = IDENTITY_LABELS[state.identity];
     $('#identityBar').style.width = (state.identity / 4 * 100) + '%';
@@ -159,10 +180,14 @@ import { drawDisc, mountRadar, renderCard } from './radar.js';
   }
 
   function evidence(a, r) {
-    const answerText = ids => ids.map(id => {
-      const q = QUESTIONS.find(x => x.id === id);
-      return `“${esc(q.options[state.answers[id]])}”`;
-    }).join(' e ');
+    // média das respostas e a resposta que mais puxou a nota para cima
+    const quizNote = ids => {
+      const vals = ids.map(id => state.answers[id]);
+      const best = ids[vals.indexOf(Math.max(...vals))];
+      const q = QUESTIONS.find(x => x.id === best);
+      return `Média das suas três respostas: <b>${vals.join(', ').replace(/, (\d)$/, ' e $1')}</b>.
+          <span class="ev">A que mais pesou: “${esc(q.options[state.answers[best]])}”</span>`;
+    };
     switch (a.id) {
       case 'obscuridade': {
         const o = r.obscuridade;
@@ -182,8 +207,8 @@ import { drawDisc, mountRadar, renderCard } from './radar.js';
         if (!m) return 'Seus artistas não têm tags suficientes.';
         return `Você ouve o equivalente a <b>${num1(m.genresN)}</b> gêneros e <b>${num1(m.regionsN)}</b> regiões em partes iguais. Gêneros valem 70% da nota; lugares e línguas, 30%.`;
       }
-      case 'filtro': return `Das suas respostas: ${answerText(['f1', 'f2'])}.`;
-      case 'engajamento': return `Das suas respostas: ${answerText(['e1', 'e2'])}.`;
+      case 'filtro': return quizNote(QUIZ_IDS.filtro);
+      case 'engajamento': return quizNote(QUIZ_IDS.engajamento);
     }
     return '';
   }
