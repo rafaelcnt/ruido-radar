@@ -1,6 +1,6 @@
 # Ruído
 
-Site estático que lê um perfil do Last.fm e desenha, num disco de vinil, cinco eixos sobre *como* a pessoa ouve música: obscuridade, amplitude, profundidade, filtro de escolha e engajamento. Os três primeiros são medidos nos scrobbles; os dois últimos vêm de um quiz de quatro perguntas, respondido enquanto os dados carregam.
+Site estático que lê um perfil do Last.fm e desenha, num disco de vinil, cinco eixos sobre *como* a pessoa ouve música: obscuridade, amplitude, profundidade, filtro de escolha e engajamento. Os três primeiros são medidos nos scrobbles; os dois últimos vêm de um quiz de seis perguntas, respondido enquanto os dados carregam.
 
 **No ar:** https://rafaelcnt.github.io/ruido-radar/
 
@@ -55,12 +55,12 @@ Todos os eixos vão de 0 a 4. Cada artista pesa pela **raiz quadrada** dos seus 
 | Obscuridade | `artist.getInfo` | Régua de ouvintes por artista: >5M = 0, 1–5M = 1, 100k–1M = 2, 10k–100k = 3, <10k = 4. Média ponderada. |
 | Amplitude | tags dos artistas | Tags viram ~20 macrogêneros e ~9 regiões (`js/genres.js`). Calcula o número "efetivo" de gêneros e de regiões (exponencial da entropia). Nota = 70% gêneros + 30% regiões. |
 | Profundidade | `user.getTopTracks` e `getTopAlbums` | Para os 50 artistas do topo, conta faixas e discos diferentes com 2+ plays. Só hit = 0; 3+ discos e 15+ faixas = 3; 5+ discos e 30+ faixas = 3,5 (teto, porque conhecer a genealogia de uma cena não aparece em scrobble). |
-| Filtro de escolha | quiz | Média de duas perguntas (`js/quiz.js`). |
-| Engajamento | quiz | Média de duas perguntas. |
+| Filtro de escolha | quiz | Média de três perguntas (`js/quiz.js`). |
+| Engajamento | quiz | Média de três perguntas. |
 
 O **peso identitário** é um controle à parte: aparece no resultado, mas não entra no radar.
 
-O nome do perfil (Curador, Escavador, Onívoro curioso…) sai de regras simples sobre o formato do radar, em `profileOf` (`js/score.js`).
+O nome do perfil sai do que se **destaca** no radar: cada eixo é comparado com um valor típico daquele eixo (`TYPICAL`, em `js/score.js`), e os dois eixos mais acima do típico formam um par, e cada um dos 10 pares tem um nome (Escavador, Arqueólogo, Curador, Especialista…). Radares achatados viram Ouvinte em movimento ou Ouvinte completo; radares baixos, Ouvinte de fundo ou Fiel ao mainstream. Está em `profileOf` (`js/score.js`).
 
 ## Limites conhecidos
 
