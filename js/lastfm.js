@@ -78,10 +78,10 @@ export function createClient(apiKey, { perSecond = 4, concurrency = 3 } = {}) {
       return (d.topalbums?.album || []).map(a => ({ name: a.name, artist: a.artist?.name, plays: +a.playcount }));
     },
     async artistInfo(name) {
-      const key = 'radar:artist:' + name.toLowerCase();
+      const key = 'radar2:artist:' + name.toLowerCase();
       const cached = readCache(key);
       if (cached) return cached;
-      const d = await call('artist.getInfo', { artist: name, autocorrect: 0 });
+      const d = await call('artist.getInfo', { artist: name, autocorrect: 1 });
       const info = {
         listeners: +(d.artist?.stats?.listeners || 0),
         tags: (d.artist?.tags?.tag || []).map(t => t.name),
