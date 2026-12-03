@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruído</title>
+<meta name="description" content="Seu Last.fm prensado em vinil: cinco eixos sobre como você ouve música, não só o quê.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="start" class="band cobalt hero">
+  <div class="hero-grid">
+    <div class="hero-disc"><canvas id="heroDisc" aria-hidden="true"></canvas></div>
+    <div class="hero-copy">
+      <h1>Ruído</h1>
+      <p class="lede">Seu Last.fm prensado em vinil: cinco eixos sobre <em>como</em> você ouve música, não só o quê.</p>
+      <form id="form" novalidate>
+        <label for="user">Usuário do Last.fm</label>
+        <div class="row">
+          <input id="user" name="user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ex.: inerencias">
+          <select id="period" aria-label="Período">
+            <option value="overall">Desde sempre</option>
+            <option value="12month">Últimos 12 meses</option>
+            <option value="6month">Últimos 6 meses</option>
+            <option value="3month">Últimos 3 meses</option>
+          </select>
+        </div>
+        <div class="row">
+          <button type="submit" class="btn primary">Prensar meu radar</button>
+          <button type="button" id="demo" class="btn ghost">Ver um exemplo</button>
+        </div>
+        <p id="formMsg" class="form-msg" role="alert"></p>
+      </form>
+    </div>
+  </div>
+</header>
+
+<section class="band paper how">
+  <h2>Cinco eixos, de 0 a 4</h2>
+  <ol class="axes">
+    <li><b>Obscuridade</b><span>Quantos ouvintes seus artistas têm no Last.fm. Mais de 5 milhões vale 0; menos de 10 mil vale 4.</span><i>medido</i></li>
+    <li><b>Amplitude</b><span>Quantos gêneros, lugares e línguas dividem seu tempo, e em que proporção.</span><i>medido</i></li>
+    <li><b>Profundidade</b><span>Se você ouve o hit ou a discografia dos artistas que mais escuta.</span><i>medido</i></li>
+    <li><b>Filtro de escolha</b><span>Como a música chega até você: do que toca por aí até selos e créditos.</span><i>quiz</i></li>
+    <li><b>Engajamento</b><span>De música de fundo até estudo, análise e prática.</span><i>quiz</i></li>
+  </ol>
+  <p class="aside">Nenhum eixo é nota de bom gosto. O radar mostra o formato do seu jeito de ouvir; cada pessoa decide para onde quer crescer.</p>
+</section>
+
+<section id="quiz" class="band paper quiz" hidden>
+  <div id="progressWrap" class="progress">
+    <div class="progress-top"><span id="progressLabel">Procurando seu perfil</span></div>
+    <div class="progress-track"><span id="bar"></span></div>
+  </div>
+  <h2>Enquanto o disco prensa, quatro perguntas</h2>
+  <p class="aside">Filtro e engajamento não deixam rastro nos scrobbles, então vêm daqui. Responda pelo que você faz, não pelo que gostaria de fazer.</p>
+  <div id="questions"></div>
+  <fieldset class="q identity">
+    <legend><span class="qn">+</span>Peso identitário: quanto música faz parte de quem você é?</legend>
+    <p class="hint">Não entra no radar nem conta como nota. É só um retrato.</p>
+    <input id="identity" type="range" min="0" max="4" step="1" value="2" aria-describedby="identityText">
+    <p id="identityText" class="identity-text"></p>
+  </fieldset>
+  <button id="seeResult" class="btn primary wide" disabled>Prensando o disco… 0%</button>
+</section>
+
+<section id="result" hidden>
+  <div class="band cobalt result-top">
+    <div class="fig result-fig"><canvas id="radar" role="img" aria-label="Radar com os cinco eixos; valores no encarte abaixo"></canvas></div>
+    <div class="result-copy">
+      <p id="who" class="who"></p>
+      <h2 id="profileName" class="profile"></h2>
+      <p id="profileText" class="profile-text"></p>
+      <div class="identity-meter">
+        <div class="im-top"><span>Peso identitário</span><b id="identityValue"></b></div>
+        <div class="im-track"><span id="identityBar"></span></div>
+        <p id="identityDesc"></p>
+      </div>
+      <div class="actions">
+        <button id="download" class="btn primary">Baixar imagem</button>
+        <button id="copy" class="btn ghost">Copiar link</button>
+        <button id="adjust" class="btn ghost">Ajustar respostas</button>
+        <button id="again" class="btn ghost">Outro usuário</button>
+      </div>
+    </div>
+  </div>
+  <div class="band paper">
+    <h2>Encarte</h2>
+    <div id="warnings"></div>
+    <div id="notes" class="notes"></div>
+    <div class="dist">
+      <div><h3>Gêneros</h3><div id="genres"></div></div>
+      <div><h3>Lugares</h3><div id="regions"></div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band foot">
+  <p>Dados do <a href="https://www.last.fm">Last.fm</a>. Nada é guardado fora do seu navegador.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "ruido",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/score.test.js",
+    "dev": "npx --yes serve ."
+  }
+}
